@@ -1,13 +1,6 @@
 # Azur Lane Explorer
 
-En Windows, descarga el paquete AzurLaneExplorer-Windows desde [la última versión para Windows](https://github.com/Danniela94/Azur-Lane-Explorer/releases/latest), descomprime la carpeta y abre **AzurLaneExplorer.exe**. Se abrirá una ventana de la aplicación. La primera vez prepara el entorno y las dependencias automáticamente. Necesitas Python 3.12 con el lanzador py y conexión a Internet para esa instalación. Desde **Seleccionar OBB** puedes cargar tu archivo local. Si ya está en ejecución, el lanzador abre la misma instancia. Para reinstalar las dependencias en la carpeta del proyecto usa Python 3.12 y ADB en PATH.
-
-```powershell
-py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-& "$env:windir\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /optimize+ /reference:System.Windows.Forms.dll /out:AzurLaneExplorer.exe Launcher.cs
-.\AzurLaneExplorer.exe
-```
+Distribución suspendida. Se ha comunicado una detección de Gen:Variant.MSILHeracles.278024 en AzurLaneExplorer.exe. Mantén el archivo en cuarentena mientras se investiga.
 
 Al abrir la web, el explorador usa los índices hashes-dorm.csv y hashes-map.csv de D:\compartida\azurlaneobb y los paquetes de su subcarpeta AssetBundles. No necesitas el teléfono para consultar esta copia. El filtro «En el PC» incluye también los paquetes de la caché anterior.
 
