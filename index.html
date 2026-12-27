@@ -1,0 +1,54 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Azur Lane Explorer</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#193047;font:14px system-ui;background:#f6f8fb}header,.row,footer,nav{display:flex;align-items:center;gap:10px}header{background:#10263e;color:white;height:64px;padding:0 22px;font-size:17px}header svg{width:34px}#device{margin-left:auto;color:#95e5d5;font:13px monospace}button,input,select{font:inherit;color:inherit;background:white;border:1px solid #d6e0eb;border-radius:7px;padding:8px;min-width:0}button,select{cursor:pointer}button:hover,.active{color:#075ac2;background:#e7f1ff}header button{background:#213d58;border-color:#456079;font-size:13px}main{display:grid;grid-template-columns:clamp(256px,23vw,355px) 1fr clamp(247px,21vw,330px);height:calc(100dvh - 64px)}aside,article{background:white;min-width:0;overflow:auto}aside{display:flex;flex-direction:column;border-right:1px solid #dce5ed}article{border-left:1px solid #dce5ed;padding:19px}section{padding:16px}h2,summary{font-size:11px;letter-spacing:1.3px;text-transform:uppercase;margin:4px 0 15px;font-weight:700;color:#56718d}nav{gap:4px;margin-bottom:12px}nav button,select,input{flex:1;font-size:13px}nav button.active,#more{background:#1666d8;color:white;border-color:#1666d8}#q{width:100%;margin-bottom:8px}small,footer{color:#5e7389;font-size:12px}#count{display:block;margin-top:13px}#list{overflow:auto;flex:1}#list button{display:block;width:100%;text-align:left;border:0;border-radius:0;border-top:1px solid #eef2f7;padding:12px 15px}#list b,#list small{display:block;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}#list b{font-size:13px;font-weight:600;margin-bottom:4px}#list .active{box-shadow:inset 3px 0 #1775ed}#list em{font-style:normal;color:#00887b;font-size:11px;float:right;margin-left:6px}
+#center{min-width:0;display:flex;flex-direction:column}#stage{flex:1;position:relative;overflow:hidden;background:radial-gradient(ellipse,#fff,#dbe6f1)}canvas{width:100%;height:100%;touch-action:none;cursor:grab;display:block}#tools{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);display:flex;gap:5px;white-space:nowrap;font-size:13px}#msg{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);background:white;padding:16px;border-radius:9px;max-width:85%;overflow-wrap:anywhere}#msg:empty{display:none}#caption{position:absolute;top:18px;left:20px;right:15px;pointer-events:none;overflow-wrap:anywhere}h1{font-size:19px;margin:0 0 4px}footer{padding:12px 16px;justify-content:space-between;flex-wrap:wrap}#stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}#stats div{background:#f2f6fa;border-radius:8px;padding:10px}#stats b{display:block;font-size:19px}details{border-top:1px solid #dde6ef;padding:13px 0;overflow-wrap:anywhere}summary{cursor:pointer;margin:0}label,.entry{display:block;margin-top:10px;font-size:13px}label small{display:block;margin-left:22px}p{line-height:1.55;color:#566d83;font-size:13px}input{accent-color:#126de0}#details{overflow-wrap:anywhere}
+@media(max-width:900px){main{grid-template-columns:240px 1fr;grid-template-rows:65% 35%}aside{grid-row:span 2}article{border-top:1px solid #dce5ed}#stats{grid-template-columns:repeat(4,1fr)}}@media(max-width:600px){header{padding:8px;font-size:13px}header svg{display:none}main{display:flex;flex-direction:column;height:auto}aside{height:340px}#center{height:65dvh}#tools{font-size:11px}#stage{min-height:280px}}
+nav button{padding:8px 3px}nav button:nth-child(2){flex:1.45}
+@media(max-width:1120px){.row{flex-wrap:wrap;gap:5px}.row select{flex-basis:100%;padding:6px}}
+#path{display:block;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+@media(max-width:700px){#tools{gap:2px;font-size:11px}#tools button{padding:7px 4px}}
+#player{background:white;border-top:1px solid #dce5ed;padding:10px 14px;font-size:13px}
+#player>div{display:flex;align-items:center;gap:6px}
+#player>div+div{margin-top:7px}
+#player button,#player select{padding:6px;font-size:12px}
+#clip{flex:1}#player #speed{flex:none}#play{background:#1666d8;color:white;min-width:72px}
+#seek{flex:1;padding:0}#time{font:11px monospace;white-space:nowrap}
+#player:not([hidden])+footer{display:none}
+#player small{font-size:11px}#player strong{white-space:nowrap}
+@media(max-width:900px){main{grid-template-rows:74% 26%}}
+@media(max-width:720px){#player>div{flex-wrap:wrap}#player strong{display:none}#player{padding:6px}#center{min-height:490px}}
+#faceStatus{font-size:11px;color:#49647b;max-width:48%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#printPose{background:#123656;color:white}
+#player:not([hidden]){padding:8px 10px}
+#player #expression{min-width:80px}
+@media(max-width:900px){main{grid-template-rows:79% 21%}}
+dialog{width:min(450px,94vw);padding:22px;border:1px solid #c9d7e5;border-radius:14px;color:#183351}
+dialog::backdrop{background:#09203d77}
+dialog input,dialog select{display:block;width:100%;margin-top:5px}
+dialog button{margin:12px 6px 0 0}#makeSTL{background:#1666d8;color:white}#printStatus{overflow-wrap:anywhere}
+#avatars{width:100%;margin:0 0 9px;color:#164b89;background:#f2f7ff;font-weight:600}
+</style><link rel="stylesheet" href="/dock.css">
+<header><svg viewBox="0 0 36 36" fill="none" stroke="#75ccff" stroke-width="2"><path d="M18 2 33 10v16L18 34 3 26V10zM3 10l15 8 15-8M18 18v16M10 14l15-8"/></svg><strong>Azur Lane Explorer</strong><button id="dockHome">Colección</button><button id="sheetBack" hidden>← Ficha</button><button id="theme" aria-label="Cambiar tema"></button><button id="selectObb">Seleccionar OBB</button><button id="rawMode">Explorador</button><span id="device">Conectando…</span><button id="refresh" title="Consultar índices por ADB">↻ Actualizar</button></header>
+<section id="startup" aria-label="Carga de la colección"><strong>Preparando la colección</strong><progress max="15" value="0" aria-label="Progreso de inicio"></progress><span role="status">Conectando con la biblioteca local…</span></section><div id="dock"></div><main><aside><section><h2>Biblioteca 3D</h2><nav><button class="active">Ambos</button><button>Dormitorio</button><button>Isla</button></nav>
+<select id="avatars" aria-label="Personaje del dormitorio"><option>Personajes del dormitorio</option></select>
+<input type="search" id="q" placeholder="Buscar por nombre o ruta…" aria-label="Buscar"><div class="row"><select id="kind" aria-label="Grupo"><option>Todos los grupos</option><option>Personajes</option><option>Escenarios</option><option>Objetos</option><option>Otros</option></select><select id="order" aria-label="Orden"><option>Destacados</option><option>Mayor tamaño</option><option>Nombre</option><option>En el PC</option></select></div><small id="count"></small></section><div id="list"></div></aside>
+<div id="center"><div id="stage"><canvas></canvas><div id="caption"><h1 id="title"></h1><small id="path"></small></div><div id="msg">Leyendo índices…</div><div id="tools"><button id="fit">Encuadrar</button><button id="wire">Alambre</button><button id="spin">Girar</button><button id="grid" class="active">Suelo</button></div></div><footer><span>Arrastra para orbitar · Rueda para zoom · Derecho para mover</span><b>Geometría local</b></footer></div>
+<article><h2>Inspector de paquete</h2><div id="details"></div></article></main>
+<div id="player" hidden>
+<div><strong>Expresión</strong><select id="expression" aria-label="Expresión facial"></select><span id="faceStatus"></span><button id="printPose">Exportar STL</button></div>
+<div><strong id="clipCount"></strong><select id="clip" aria-label="Animación del modelo"></select><button id="bones">Esqueleto</button></div>
+<div><button id="play">Reproducir</button><input id="seek" type="range" aria-label="Posición del clip" min="0" max="1" step="0.001" value="0"><output id="time"></output><select id="speed" aria-label="Velocidad"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select><button id="repeat" class="active" aria-pressed="true">Bucle</button></div>
+</div>
+<dialog id="printDialog">
+<h1>Exportar pose para impresión 3D</h1>
+<p id="snapshot"></p>
+<label>Altura total en esta pose (mm)<input id="printHeight" type="number" min="20" max="1000" value="150"></label>
+<label>Superficie<select id="printMode"><option value="solid">Cerrada para impresión</option><option value="raw">Original sin reparar</option></select></label>
+<p>La versión cerrada engrosa las láminas finas y puede suavizar detalles. La original conserva los triángulos y puede tener aberturas. El STL no contiene colores ni soportes.</p>
+<div id="printStatus" role="status"></div>
+<button id="makeSTL">Guardar STL</button><button id="closePrint">Cerrar</button>
+</dialog>
+<script src="/three.min.js"></script><script src="/motion.js"></script><script src="/face.js"></script><script src="/app.js"></script><script src="/print.js"></script><script src="/media/image-camera.js"></script><script src="/media/png.js"></script><script src="/dock.js"></script></html>
+
+

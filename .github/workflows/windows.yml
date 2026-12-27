@@ -1,0 +1,34 @@
+name: Windows
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Compilar y empaquetar
+        shell: pwsh
+        run: |
+          & "$env:windir/Microsoft.NET/Framework64/v4.0.30319/csc.exe" /nologo /target:winexe /optimize+ /reference:System.Windows.Forms.dll /out:AzurLaneExplorer.exe Launcher.cs
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          git archive --format=zip --output=AzurLaneExplorer-Windows.zip HEAD
+          Compress-Archive -Path AzurLaneExplorer.exe -DestinationPath AzurLaneExplorer-Windows.zip -Update
+      - name: Probar inicio local
+        shell: pwsh
+        run: |
+          python -m venv .venv
+          .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $test = Start-Process .\AzurLaneExplorer.exe -ArgumentList '--check' -PassThru -Wait
+          exit $test.ExitCode
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AzurLaneExplorer-Windows
+          path: AzurLaneExplorer-Windows.zip

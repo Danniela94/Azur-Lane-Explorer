@@ -1,0 +1,104 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><style>
+*{box-sizing:border-box}body{margin:0;height:100dvh;display:grid;grid-template-columns:minmax(0,1fr) clamp(130px,24%,220px);font:14px system-ui;background:#19232b;color:#eef4f5}main{min-width:0;display:grid;place-items:center}canvas{width:100%;height:100%;object-fit:contain}aside{overflow:auto;padding:12px;background:#24323d}button,select{max-width:100%;padding:6px;margin:2px}label{display:block;margin:6px 0}#faces button{padding:2px}button[aria-pressed=true]{outline:2px solid #54d5bd}button img{width:46px;height:46px;object-fit:contain}p:empty{display:none}
+main{position:relative}#camera{position:absolute;top:8px;left:8px;display:flex;flex-wrap:wrap;max-width:calc(100% - 16px);gap:3px;padding:3px;border-radius:8px;background:#14222cdd}
+#camera button{display:grid;place-items:center;width:34px;height:34px;margin:0;border:0;border-radius:5px;background:transparent;color:white;cursor:pointer}
+#camera button:hover,#camera button:focus-visible{background:#446072}#camera button:disabled{opacity:.4}
+#camera svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#sceneMenu{position:absolute;inset:51px auto auto 8px;margin:0;max-width:calc(100% - 16px);border:1px solid #70818c;border-radius:7px;background:#24323d;color:white;padding:8px}
+</style><main><canvas></canvas><div id="camera" role="group" aria-label="Cámara"></div><div id="sceneMenu" popover></div></main><aside><select aria-label="Diseño"></select><div id="faces"></div><details><summary>Objetos visibles</summary><div id="layers"></div></details><div id="actions"></div><p role="status"></p></aside><script src="/media/ship-background.js"></script><script src="/media/png.js"></script><script>
+const [faces,layers,actions]=['faces','layers','actions'].map(id=>document.getElementById(id))
+const q=new URLSearchParams(location.search),name=q.get('painting'),base='https://azlassets.nagami.moe/EN/paintingface/'+encodeURIComponent(name)+'/'
+const surface=document.querySelector('canvas'),canvas=document.createElement('canvas'),select=document.querySelector('select'),statusBox=document.querySelector('p'),images=new Map(),hidden=new Set()
+let data,face=null,revision=0
+const viewport=surface.parentElement,camera=document.querySelector('#camera')
+viewport.style.overflow='hidden';viewport.style.minHeight='0'
+surface.style.touchAction='none';surface.style.cursor='grab';surface.style.height='100%';surface.style.minHeight='0'
+let scenery=null
+let zoom=1,centerX=.5,centerY=.5,drag=null,faceBounds=null
+function scaleToFit(){return Math.min(surface.width/canvas.width,surface.height/canvas.height)}
+function paint(){
+ const width=Math.max(1,Math.round(viewport.clientWidth*devicePixelRatio)),height=Math.max(1,Math.round(viewport.clientHeight*devicePixelRatio))
+ if(surface.width!==width)surface.width=width
+ if(surface.height!==height)surface.height=height
+ const ctx=surface.getContext('2d'),scale=scaleToFit()*zoom
+ ctx.imageSmoothingQuality="high";ctx.clearRect(0,0,width,height);drawShipBackground(ctx,scenery,width,height);ctx.drawImage(canvas,width/2-centerX*canvas.width*scale,height/2-centerY*canvas.height*scale,canvas.width*scale,canvas.height*scale)
+ minus.disabled=zoom<=.25;plus.disabled=zoom>=32;portrait.disabled=!faceBounds
+}
+function control(label,path,action){
+ const button=document.createElement('button');button.type='button';button.title=label;button.setAttribute('aria-label',label)
+ const ns='http://www.w3.org/2000/svg',icon=document.createElementNS(ns,'svg'),line=document.createElementNS(ns,'path')
+ icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('aria-hidden','true');line.setAttribute('d',path);icon.append(line);button.append(icon)
+ button.onclick=action;camera.append(button);return button
+}
+const lens='M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0 M15 15l6 6 M7 10h6'
+const minus=control('Alejar',lens,()=>{zoom=Math.max(.25,zoom/1.4);paint()})
+const plus=control('Acercar',lens+' M10 7v6',()=>{zoom=Math.min(32,zoom*1.4);paint()})
+control('Ajustar al contenedor','M3 9V3h6 M15 3h6v6 M21 15v6h-6 M9 21H3v-6',()=>{zoom=1;centerX=centerY=.5;paint()})
+const portrait=control('Centrar rostro','M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M4 21c0-8 16-8 16 0',()=>{
+ if(!faceBounds)return
+ const {slot,width,height}=faceBounds
+ centerX=(slot.position[0]+slot.size[0]/2)/width;centerY=(slot.position[1]+slot.size[1]/2)/height
+ zoom=Math.min(32,.56*Math.min(surface.width/(slot.size[0]*canvas.width/width),surface.height/(slot.size[1]*canvas.height/height))/scaleToFit());paint()
+})
+surface.onpointerdown=e=>{if(e.button!==0)return;drag={x:e.clientX,y:e.clientY,id:e.pointerId};surface.setPointerCapture(e.pointerId);surface.style.cursor='grabbing'}
+surface.onpointermove=e=>{if(!drag||drag.id!==e.pointerId)return;const scale=scaleToFit()*zoom;centerX-=(e.clientX-drag.x)*devicePixelRatio/(canvas.width*scale);centerY-=(e.clientY-drag.y)*devicePixelRatio/(canvas.height*scale);drag.x=e.clientX;drag.y=e.clientY;paint()}
+surface.onlostpointercapture=()=>{drag=null;surface.style.cursor='grab'}
+new ResizeObserver(paint).observe(viewport)
+function image(url){if(!images.has(url)){const im=new Image();im.crossOrigin='anonymous';im.src=url;images.set(url,im.decode().then(()=>im).catch(e=>{images.delete(url);throw e}))}return images.get(url)}
+function tiles(ctx,im,list,pos){
+ ctx.save();ctx.translate(...pos)
+ for(const raw of list){const [sx,sy,w,h,...dst]=raw.map(x=>x/16)
+  if(dst.length===4){ctx.drawImage(im,sx,sy,w,h,...dst);continue}
+  const [x,y,x1,y1,x2,y2,x3,y3]=dst
+  for(const lower of [false,true]){
+   const a=lower?(x2-x3)/w:(x1-x)/w,b=lower?(y2-y3)/w:(y1-y)/w,c=lower?(x3-x)/h:(x2-x1)/h,d=lower?(y3-y)/h:(y2-y1)/h
+   ctx.save();ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(lower?x3:x1,lower?y3:y1);ctx.lineTo(x2,y2);ctx.closePath();ctx.clip();ctx.transform(a,b,c,d,x,y);ctx.drawImage(im,sx,sy,w,h,0,0,w,h);ctx.restore()
+  }
+ }ctx.restore()
+}
+async function render(){
+ const token=++revision;actions.querySelector('button').disabled=true
+ try{
+ const variant=data.variants.find(v=>v.id===select.value),layout=data.layouts.find(l=>l.id===variant.layout)
+ const stack=data.layers.filter(l=>variant.layers.includes(l.id)&&!hidden.has(l.id)).map(l=>({...l}))
+ const f=data.faces.find(f=>f.id===face),ft=layout.expressionTiles?.[face]
+ if(f&&ft){for(const [slot,file,parts] of [[layout.faceSlot,f.file,ft.tiles],[layout.subFaceSlot,f.subFile,ft.subTiles]])if(slot&&file&&parts)stack.push({...slot,file,tiles:parts})}
+ stack.sort((a,b)=>a.zIndex-b.zIndex)
+ const textures=await Promise.all(stack.map(l=>image(base+l.file)))
+ if(token!==revision)return
+ const scale=Math.min(1,8192/Math.max(layout.canvas.width,layout.canvas.height),Math.sqrt(32000000/(layout.canvas.width*layout.canvas.height)))
+ canvas.width=Math.round(layout.canvas.width*scale);canvas.height=Math.round(layout.canvas.height*scale)
+ const ctx=canvas.getContext('2d');ctx.scale(scale,scale);stack.forEach((l,i)=>tiles(ctx,textures[i],l.tiles,l.position))
+ faceBounds=layout.faceSlot?{slot:layout.faceSlot,width:layout.canvas.width,height:layout.canvas.height}:null;paint()
+ statusBox.textContent='';actions.querySelector('button').disabled=false
+ }catch(e){if(token===revision)await fallback(token)}
+}
+async function fallback(token){
+ try{const im=await image(q.get('fallback'));if(token!==revision)return;canvas.width=im.width;canvas.height=im.height;canvas.getContext('2d').drawImage(im,0,0);faceBounds=null;paint();statusBox.textContent='Vista completa de respaldo. Las capas seleccionadas no están disponibles.';actions.querySelector('button').disabled=false}catch{statusBox.textContent='No se pudo cargar la ilustración.'}
+}
+function controls(){
+ hidden.clear();layers.replaceChildren()
+ const variant=data.variants.find(v=>v.id===select.value)
+ for(const l of data.layers.filter(l=>variant.layers.includes(l.id))){const label=document.createElement('label'),box=document.createElement('input');box.type='checkbox';box.checked=true;box.onchange=()=>{box.checked?hidden.delete(l.id):hidden.add(l.id);render()};label.append(box,document.createTextNode(l.name));layers.append(label)}
+ render()
+}
+async function init(){
+ const sceneMenu=document.getElementById('sceneMenu')
+ const sceneryButton=control('Cambiar escenario','M3 4h18v16H3z M3 17l6-6 4 4 3-3 5 5 M16 8h.01',null)
+ sceneryButton.popoverTargetElement=sceneMenu
+ shipBackground(sceneMenu,img=>{scenery=img;paint()})
+ pngButton(actions,()=>!scenery&&zoom===1&&centerX===.5&&centerY===.5?canvas:surface,()=>(name||q.get('title')||'Sprite')+' '+(name?select.value:select.selectedOptions[0]?.text)+' '+(face??'base'));actions.querySelector('button').disabled=true
+ if(!name){
+  faces.hidden=true;document.querySelector('details').hidden=true
+  select.add(new Option('Ilustración completa',q.get('fallback')))
+  if(q.get('alternate'))select.add(new Option('Variante sin fondo',q.get('alternate')))
+  async function show(){const token=++revision;actions.querySelector('button').disabled=true
+   try{const im=await image(select.value);if(token!==revision)return;canvas.width=im.width;canvas.height=im.height;canvas.getContext('2d').drawImage(im,0,0);paint();statusBox.textContent='';actions.querySelector('button').disabled=false}catch{if(token===revision)statusBox.textContent='No se pudo cargar la ilustración.'}}
+  select.onchange=show;await show();return
+ }
+ const response=await fetch('https://data.nagami.moe/paintingface/EN/skins/'+encodeURIComponent(name)+'.json');if(!response.ok)throw Error()
+ data=await response.json();for(const v of data.variants)select.add(new Option(v.label,v.id));select.value=data.defaultVariant;select.onchange=controls
+ for(const f of [null,...data.faces]){const b=document.createElement('button');b.ariaLabel=f?'Rostro '+f.id:'Rostro base';if(f){const im=new Image();im.src=base+(f.thumbFile||f.file);im.alt=b.ariaLabel;b.append(im)}else b.textContent='Base';b.setAttribute('aria-pressed',String(!f));b.onclick=()=>{face=f?.id??null;for(const el of faces.children)el.setAttribute('aria-pressed',String(el===b));render()};faces.append(b)}
+ controls()
+}init().catch(()=>fallback(++revision))
+</script></html>

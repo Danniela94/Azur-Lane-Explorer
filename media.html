@@ -1,0 +1,216 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 60%,#344a63,#102032);color:white;font:14px system-ui}#view{height:calc(100dvh - 48px);position:relative}canvas{display:block}#bar{height:48px;padding:7px 12px;display:flex;align-items:center;gap:8px;background:#132338}select,button{font:inherit;padding:5px}#error{position:absolute;z-index:2;padding:12px;pointer-events:none}body{overflow:hidden}#view{overflow:hidden}#view>img{width:100%;height:100%;object-fit:contain}</style>
+<style>
+html{--bg:#e0eaeb;--bar:#f9fcfb;--fg:#18383f;--line:#b6c9c9;color-scheme:light}
+html[data-theme=dark]{--bg:#182c39;--bar:#182833;--fg:#edf8f5;--line:#48616a;color-scheme:dark}
+body{height:100dvh;display:flex;flex-direction:column;background:var(--bg);color:var(--fg)}
+#view{flex:1;min-height:0;height:auto}#bar{height:auto;min-height:48px;flex-wrap:wrap;background:var(--bar);border-top:1px solid var(--line)}
+#bar select,#bar button{color:inherit;background:var(--bar);border:1px solid var(--line);border-radius:7px;max-width:100%}
+#bar input{flex:1;min-width:75px;accent-color:#168c7b}output{font:12px monospace}
+body{display:grid;grid-template-columns:minmax(0,1fr) clamp(124px,26%,215px)}
+#bar{display:flex;flex-flow:column nowrap;align-items:stretch;overflow:auto;padding:12px;border-left:1px solid var(--line)}
+#bar input[type=range]{flex:none;width:100%}#bar label{display:grid;gap:4px}#bar select{width:100%}#view{height:100%;min-width:0}
+#bar{gap:9px;scrollbar-width:thin;box-shadow:inset 0 3px #278c8a}
+#bar button,#bar select{min-height:32px;border-radius:6px;padding:5px 8px}
+#bar :focus-visible{outline:2px solid #2aa99e;outline-offset:1px}
+#bar output{font-variant-numeric:tabular-nums}
+</style><script src="/media/ship-background.js"></script><script src="/media/image-camera.js"></script><script src="/media/png.js"></script><div id="error"></div><div id="view"></div><div id="bar"></div>
+<script>
+const query=new URLSearchParams(location.search),folder=query.get('asset'),kind=query.get('kind'),view=document.querySelector('#view'),bar=document.querySelector('#bar')
+const base=folder.slice(folder.indexOf('-')+1),remote=['cubism','dynamic','chibi'].includes(kind)
+const group={cubism:'live2d',dynamic:'spinepainting',chibi:'chibi'}[kind]
+const dir=remote?'https://azlassets.nagami.moe/EN/'+group+'/'+encodeURIComponent(base)+'/':'/media/'+encodeURIComponent(folder)+'/'
+function script(url){return new Promise((ok,fail)=>{let s=document.createElement('script');s.src=url;s.onload=ok;s.onerror=()=>fail(Error('No se pudo cargar el reproductor.'));document.head.append(s)})}
+document.documentElement.dataset.theme=parent.document.documentElement.dataset.theme
+function transport(){
+ let duration=0,t=0,playing=true,rate=1,last=performance.now()
+ const button=document.createElement('button'),seek=document.createElement('input'),time=document.createElement('output')
+ seek.type='range';seek.min=0;seek.step=.001;seek.ariaLabel='Posición del movimiento'
+ function draw(){seek.value=t;time.value=t.toFixed(3)+' / '+duration.toFixed(3)+' s';button.textContent=playing?'Pausar':'Reproducir'}
+ function tick(){const now=performance.now();if(playing&&duration)t=(t+(now-last)*rate/1000)%duration;last=now;draw();return t}
+ seek.oninput=()=>{playing=false;t=Number(seek.value);draw()}
+ button.onclick=()=>{tick();playing=!playing;draw()}
+ const speed=document.createElement('select')
+ speed.ariaLabel='Velocidad de reproducción'
+ for(const value of [.25,.5,1,1.5,2])speed.add(new Option(value+'×',value))
+ speed.value='1';speed.onchange=()=>{tick();rate=Number(speed.value)}
+ function step(delta){
+  const b=document.createElement('button')
+  b.textContent=delta<0?'−0,1 s':'+0,1 s'
+  b.ariaLabel=delta<0?'Retroceder una décima de segundo':'Avanzar una décima de segundo'
+  b.onclick=()=>{tick();playing=false;t=Math.max(0,Math.min(duration,t+delta));draw()}
+  return b
+ }
+ bar.append(button,seek,time,step(-.1),step(.1),speed)
+ return {tick,set(d){duration=d;t=0;last=performance.now();seek.max=d;draw()}}
+}
+async function main(){
+ if(kind==='painting'){const i=new Image();i.src=dir+'art.webp';view.append(i);bar.textContent='Ilustración · '+base;pngButton(bar,()=>i,()=>base);return}
+ if(['char','chibi','dynamic'].includes(kind)){
+ const css=document.createElement('link');css.rel='stylesheet';css.href='/vendor/package/dist/spine-player.min.css';document.head.append(css)
+ await script('/vendor/package/dist/iife/spine-player.min.js')
+ let animation,clock,manifest,parts=[],overrides=new Map()
+ let skeleton=dir+base+'.skel',atlas=dir+base+'.atlas',initialMotion
+ if(kind==='dynamic'){
+  const response=await fetch('https://data.nagami.moe/spine/EN/models/'+encodeURIComponent(base)+'.json')
+  if(!response.ok)throw Error('No se pudo cargar el manifiesto de '+base+' (HTTP '+response.status+').')
+  manifest=await response.json();const layer=manifest.layers?.[manifest.mainLayer]
+  if(!layer?.skel||!layer.atlas)throw Error('Faltan el esqueleto o el atlas de '+base+'.')
+  skeleton=new URL(layer.skel,dir).href
+  atlas=new URL(layer.atlas,dir).href
+  initialMotion=layer.startingAnimation
+ }
+ const player=new spine.SpinePlayer(view,{skeleton,atlas,showControls:false,preserveDrawingBuffer:true,alpha:true,backgroundColor:'#00000000',
+ update:p=>{if(!animation)return;const t=clock.tick();p.skeleton.setupPose();animation.apply(p.skeleton,t,t,false,[],1,1,false,false,false);for(const [slot,attachment] of overrides)slot.pose.setAttachment(attachment);p.skeleton.updateWorldTransform(2)
+  for(const part of parts){
+   if(part.model===p.skeleton)continue
+   const motion=part.model.data.findAnimation(animation.name)||part.fallback
+   part.model.setupPose()
+   motion?.apply(part.model,t,t*(part.layer.timeScale??1),part.layer.loop!==false,[],1,1,false,false,false)
+   part.model.updateWorldTransform(2)
+  }
+ },
+ success:p=>{
+  if(manifest?.layers.length>1){
+   parts=manifest.layers.map((layer,index)=>{
+    let model=p.skeleton
+    if(index!==manifest.mainLayer){
+     const atlas=p.assetManager.require(new URL(layer.atlas,dir).href)
+     const reader=new spine.SkeletonBinary(new spine.AtlasAttachmentLoader(atlas))
+     reader.scale=p.config.scale
+     model=new spine.Skeleton(reader.readSkeletonData(p.assetManager.require(new URL(layer.skel,dir).href)))
+    }
+    model.x=(layer.position?.[0]||0)*p.config.scale
+    model.y=(layer.position?.[1]||0)*p.config.scale
+    model.scaleX=layer.scale?.[0]??1;model.scaleY=layer.scale?.[1]??1
+    if(layer.initialSkin&&model.data.findSkin(layer.initialSkin))model.setSkinByName(layer.initialSkin)
+    model.setupPose();model.updateWorldTransform(2)
+    return {layer,model,fallback:model.data.findAnimation(layer.startingAnimation)||model.data.animations[0]}
+   }).sort((a,b)=>a.layer.order-b.layer.order)
+   const bounds=parts.map(part=>part.model.getBoundsRect()).filter(b=>Number.isFinite(b.x)&&b.width>0&&b.height>0)
+   if(bounds.length){
+    const x=Math.min(...bounds.map(b=>b.x)),y=Math.min(...bounds.map(b=>b.y))
+    Object.assign(p.config.viewport,{x,y,width:Math.max(...bounds.map(b=>b.x+b.width))-x,height:Math.max(...bounds.map(b=>b.y+b.height))-y})
+   }
+   const draw=p.sceneRenderer.drawSkeleton.bind(p.sceneRenderer)
+   p.sceneRenderer.drawSkeleton=()=>{for(const part of parts)draw(part.model)}
+  }
+  const animations=p.skeleton.data.animations,sel=document.createElement('select')
+  sel.ariaLabel='Movimiento';for(const anim of animations)sel.add(new Option(anim.name))
+  bar.append(sel);clock=transport();p.pause()
+  sel.onchange=()=>{animation=p.setViewport(sel.value);clock.set(animation.duration)}
+  sel.value=(animations.find(x=>x.name===initialMotion)||animations.find(x=>/^(stand|idle|normal)$/i.test(x.name))||animations[0]).name;sel.onchange()
+  if(p.skeleton.data.skins.length>1){
+   const label=document.createElement('label'),faces=document.createElement('select');label.textContent='Variante del esqueleto'
+   for(const skin of p.skeleton.data.skins)faces.add(new Option(skin.name))
+   faces.value=p.skeleton.skin?.name||'default'
+   faces.onchange=()=>{overrides.clear();p.skeleton.setSkinByName(faces.value);p.skeleton.setupPose()}
+   label.append(faces);bar.append(label)
+  }
+  const layers=document.createElement('details'),summary=document.createElement('summary')
+  summary.textContent='Rostro y objetos';layers.append(summary)
+  const skin=p.skeleton.skin||p.skeleton.data.defaultSkin
+  for(const slot of p.skeleton.slots){
+   const name=slot.data.name
+   if(!skin||(kind!=='dynamic'&&!/face|eye|mouth|brow|background|(^|_)bg|^fx/i.test(name)))continue
+   const options=[];skin.getAttachmentsForSlot(slot.data.index,options)
+   if(!options.length)continue
+   const label=document.createElement('label'),parts=document.createElement('select')
+   label.textContent=name;parts.add(new Option('Según animación','auto'));parts.add(new Option('Ocultar','hide'))
+   options.forEach((o,i)=>parts.add(new Option(o.placeholder,String(i))))
+   parts.onchange=()=>{if(parts.value==='auto')overrides.delete(slot);else overrides.set(slot,parts.value==='hide'?null:options[Number(parts.value)].attachment)}
+   label.append(parts);layers.append(label)
+  }
+  if(layers.children.length>1)bar.append(layers)
+  pngButton(bar,()=>capturePose(p.canvas),()=>base+' '+sel.value)
+ },error:(_,m)=>document.querySelector('#error').textContent=m})
+ for(const [index,layer] of (manifest?.layers||[]).entries()){
+  if(index===manifest.mainLayer)continue
+  player.assetManager.loadBinary(new URL(layer.skel,dir).href)
+  player.assetManager.loadTextureAtlas(new URL(layer.atlas,dir).href)
+ }
+ return}
+ await script('/vendor/pixi.js');await script('/vendor/core.js');await script('/vendor/live.js')
+ const app=new PIXI.Application({resizeTo:view,resolution:Math.min(devicePixelRatio,2),autoDensity:true,backgroundAlpha:0,antialias:true,preserveDrawingBuffer:true});view.append(app.view)
+ const model=await PIXI.live2d.Live2DModel.from(dir+(remote?base+'.model3.json':'model.model3.json'),{autoInteract:false});app.stage.addChild(model);model.anchor.set(.5,.5)
+ const w=model.width,h=model.height
+ function fit(){model.scale.set(Math.min(view.clientWidth/w,view.clientHeight/h));model.position.set(view.clientWidth/2,view.clientHeight/2)}new ResizeObserver(fit).observe(view);fit()
+ const coreModel=model.internalModel.coreModel
+ const partOverrides=new Map()
+ for(let i=0;i<(coreModel.getPartCount?.()||0);i++){
+  const id=coreModel.getModel().parts.ids[i]
+  if(!/background|(^|_)bg|partbg|effect/i.test(id))continue
+  const label=document.createElement('label'),box=document.createElement('input');box.type='checkbox';box.checked=true
+  box.onchange=()=>{if(box.checked){coreModel.setPartOpacityByIndex(i,partOverrides.get(i)??1);partOverrides.delete(i)}else partOverrides.set(i,coreModel.getPartOpacityByIndex(i));model.update(0)}
+  label.append(box,document.createTextNode(id));bar.append(label)
+ }
+ model.internalModel.on('beforeModelUpdate',()=>{for(const i of partOverrides.keys())coreModel.setPartOpacityByIndex(i,0)})
+ const params=coreModel.getModel().parameters
+ const faceValues=new Map(),facePanel=document.createElement('details')
+ const faceTitle=document.createElement('summary');faceTitle.textContent='Ajustar rostro';facePanel.append(faceTitle)
+ for(let i=0;i<params.count;i++){
+  const id=params.ids[i]
+  if(!/eye|mouth|brow|cheek|tear|blush/i.test(id))continue
+  const label=document.createElement('label'),slider=document.createElement('input')
+  label.textContent=id;slider.type='range';slider.min=params.minimumValues[i];slider.max=params.maximumValues[i];slider.step='any';slider.value=params.defaultValues[i]
+  slider.oninput=()=>{faceValues.set(id,Number(slider.value));model.update(0)}
+  label.append(slider);facePanel.append(label)
+ }
+ if(facePanel.children.length>1){
+  const reset=document.createElement('button');reset.textContent='Volver al rostro animado'
+  reset.onclick=()=>{for(const id of faceValues.keys()){const i=coreModel.getParameterIndex(id);coreModel.setParameterValueById(id,params.defaultValues[i])}faceValues.clear();for(const slider of facePanel.querySelectorAll('input'))slider.value=slider.defaultValue||params.defaultValues[coreModel.getParameterIndex(slider.parentNode.firstChild.textContent)];model.update(0)}
+  facePanel.append(reset);bar.append(facePanel)
+ }
+ model.internalModel.on('beforeModelUpdate',()=>{for(const [id,value] of faceValues)coreModel.setParameterValueById(id,value)})
+ if(kind==='cubism'){
+  model.autoUpdate=false
+  const settings=model.internalModel.settings.json.FileReferences
+  const sel=document.createElement('select');sel.ariaLabel='Movimiento'
+  const clips=[]
+  for(const [group,entries] of Object.entries(settings.Motions||{}))entries.forEach((entry,i)=>{sel.add(new Option(group+(entries.length>1?' '+(i+1):''),clips.length));clips.push([group,i,entry.File])})
+  bar.append(sel);const clock=transport();let version=0,last=0,active=false
+  async function start(){
+   const token=++version;active=false
+   const [group,index,file]=clips[Number(sel.value)]
+   const data=await(await fetch(new URL(file,dir))).json()
+   if(token!==version)return
+   await model.motion(group,index,3)
+   if(token!==version)return
+   clock.set(data.Meta.Duration);last=0;active=true
+  }
+  app.ticker.add(()=>{if(!active)return;const t=clock.tick();if(t<last){model.internalModel.motionManager.stopAllMotions();const [group,index]=clips[Number(sel.value)];model.motion(group,index,3);last=0}if(t>last){model.update((t-last)*1000);last=t}})
+  const expressions=settings.Expressions||[]
+  if(expressions.length){const faces=document.createElement('select');faces.ariaLabel='Rostro';faces.add(new Option('Rostro original',''));expressions.forEach((ex,i)=>faces.add(new Option(ex.Name,i)));faces.onchange=()=>faces.value===''?model.internalModel.motionManager.expressionManager?.resetExpression():model.expression(Number(faces.value));bar.append(faces)}
+  pngButton(bar,()=>capturePose(app.view),()=>base+' '+sel.selectedOptions[0]?.text)
+  if(clips.length){sel.value=String(Math.max(0,clips.findIndex(c=>c[0]==='idle')));sel.onchange=()=>start().catch(e=>document.querySelector('#error').textContent=e.message);await start()}return
+ }
+ const moves=await(await fetch(dir+'moves.json')).json(),sel=document.createElement('select');sel.ariaLabel='Movimiento'
+ for(const n of Object.keys(moves))sel.add(new Option(n));bar.append(sel);const clock=transport();pngButton(bar,()=>{app.renderer.render(app.stage);return capturePose(app.view)},()=>base+' '+sel.value)
+ let current,values,version=0
+ sel.onchange=async()=>{const v=++version,d=moves[sel.value];values=null;const a=new Float32Array(await(await fetch(dir+d.file)).arrayBuffer());if(v!==version)return;current=d;values=a;clock.set(d.duration)}
+ const core=model.internalModel.coreModel
+ model.internalModel.on('beforeModelUpdate',()=>{if(!values)return;const t=clock.tick();let f=t/current.duration*(current.n-1),a=Math.floor(f),b=Math.min(a+1,current.n-1),k=current.ids.length;for(let j=0;j<k;j++)core.setParameterValueById(current.ids[j],values[a*k+j]*(1-f+a)+values[b*k+j]*(f-a));for(const [id,value] of faceValues)coreModel.setParameterValueById(id,value)})
+ if(sel.length){sel.value=Object.keys(moves).find(n=>/^(idle|idle_01)$/i.test(n))||sel.options[0].value;await sel.onchange()}else bar.textContent='Modelo sin clip compatible'
+}
+let scenery=null
+function capturePose(canvas){
+ const color=view.style.backgroundColor
+ if(!color&&!scenery&&(!camera||(camera.zoom===1&&!camera.x&&!camera.y)))return canvas
+ const frame=document.createElement('canvas');frame.width=canvas.width;frame.height=canvas.height
+ const ctx=frame.getContext('2d');if(color){ctx.fillStyle=color;ctx.fillRect(0,0,frame.width,frame.height)}drawShipBackground(ctx,scenery,frame.width,frame.height);const z=camera?.zoom||1;ctx.drawImage(canvas,(1-z)*frame.width/2+(camera?.x||0)*frame.width/view.clientWidth,(1-z)*frame.height/2+(camera?.y||0)*frame.height/view.clientHeight,frame.width*z,frame.height*z)
+ return frame
+}
+let camera
+function backdrop(){
+ camera=imageCamera(view,()=>view.querySelector('canvas,img'))
+ shipBackground(bar,img=>{scenery=img;view.style.backgroundImage=img?'url("'+img.src+'")':'none';view.style.backgroundSize='cover';view.style.backgroundPosition='center'})
+ const label=document.createElement('label'),select=document.createElement('select')
+ label.textContent='Fondo '
+ for(const [name,color] of [['Tema',''],['Blanco','#fff'],['Gris','#808080'],['Negro','#101010']])select.add(new Option(name,color))
+ select.onchange=()=>{view.style.backgroundColor=select.value}
+ label.append(select);bar.append(label)
+}
+main().then(backdrop).catch(e=>document.querySelector('#error').textContent='No se pudo abrir este recurso: '+e.message)
+</script></html>
+
+
