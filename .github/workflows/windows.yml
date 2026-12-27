@@ -8,6 +8,7 @@ permissions:
 jobs:
   windows:
     runs-on: windows-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -26,7 +27,8 @@ jobs:
           python -m venv .venv
           .\.venv\Scripts\python.exe -m pip install -r requirements.txt
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          $test = Start-Process .\AzurLaneExplorer.exe -ArgumentList '--check' -PassThru -Wait
+          $test = Start-Process .\AzurLaneExplorer.exe -ArgumentList '--check' -PassThru
+          if (-not .WaitForExit(120000)) { throw 'Tiempo de inicio agotado' }
           exit $test.ExitCode
       - uses: actions/upload-artifact@v4
         with:
