@@ -1,6 +1,6 @@
 # Azur Lane Explorer
 
-En Windows, descarga el paquete AzurLaneExplorer-Windows desde la última ejecución correcta de [Windows en GitHub Actions](https://github.com/Danniela94/Azur-Lane-Explorer/actions/workflows/windows.yml), descomprime la carpeta y abre **AzurLaneExplorer.exe**. Se abrirá una ventana de la aplicación. La primera vez prepara el entorno y las dependencias automáticamente. Necesitas Python 3.12 con el lanzador py y conexión a Internet para esa instalación. Desde **Seleccionar OBB** puedes cargar tu archivo local. Si ya está en ejecución, el lanzador abre la misma instancia. Para reinstalar las dependencias en la carpeta del proyecto usa Python 3.12 y ADB en PATH.
+En Windows, descarga el paquete AzurLaneExplorer-Windows desde [la última versión para Windows](https://github.com/Danniela94/Azur-Lane-Explorer/releases/latest), descomprime la carpeta y abre **AzurLaneExplorer.exe**. Se abrirá una ventana de la aplicación. La primera vez prepara el entorno y las dependencias automáticamente. Necesitas Python 3.12 con el lanzador py y conexión a Internet para esa instalación. Desde **Seleccionar OBB** puedes cargar tu archivo local. Si ya está en ejecución, el lanzador abre la misma instancia. Para reinstalar las dependencias en la carpeta del proyecto usa Python 3.12 y ADB en PATH.
 
 ```powershell
 py -3.12 -m venv .venv
