@@ -1,6 +1,27 @@
 # Azur Lane Explorer
 
-Distribución suspendida. Se ha comunicado una detección de Gen:Variant.MSILHeracles.278024 en AzurLaneExplorer.exe. Mantén el archivo en cuarentena mientras se investiga.
+**El lanzador oficial para Windows es [iniciar.cmd](iniciar.cmd).** Si ya usas el programa con este archivo, puedes seguir abriéndolo como hasta ahora.
+
+## Instalación en Windows
+
+1. Instala Python 3.12 de 64 bits con el lanzador de Windows `py`.
+2. [Descarga el código de la rama principal en ZIP](https://github.com/Danniela94/Azur-Lane-Explorer/archive/refs/heads/main.zip) y descomprímelo en una carpeta donde puedas guardar archivos.
+3. Abre esa carpeta, comprueba que ves `iniciar.cmd` y `requirements.txt`, y abre una terminal de PowerShell allí. Ejecuta estos comandos una vez. La instalación de las dependencias requiere conexión a Internet.
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+## Abrir el programa
+
+Haz doble clic en **iniciar.cmd** o ejecuta `.\iniciar.cmd` desde PowerShell. El lanzador inicia el servidor local o reutiliza el que ya está abierto. Abre una ventana de Edge si lo encuentra en su ruta habitual, o el navegador predeterminado. También puedes acceder al [visor local](http://127.0.0.1:18746/) mientras el servidor está funcionando.
+
+Dentro de la colección, pulsa **Seleccionar OBB** y elige tu archivo del juego. Para consultar un OBB local basta con tener el archivo en el PC. ADB solo es necesario para las funciones que consultan el teléfono.
+
+El antiguo lanzador binario v0.1.0 sigue retirado. Para instalar o actualizar, usa el ZIP de la rama principal indicado arriba.
+
+## Biblioteca local y teléfono
 
 Al abrir la web, el explorador usa los índices hashes-dorm.csv y hashes-map.csv de D:\compartida\azurlaneobb y los paquetes de su subcarpeta AssetBundles. No necesitas el teléfono para consultar esta copia. El filtro «En el PC» incluye también los paquetes de la caché anterior.
 

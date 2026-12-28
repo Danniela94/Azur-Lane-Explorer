@@ -16,4 +16,4 @@ exports/
 !/cache/gallery/media/*.html
 !/cache/gallery/media/*.css
 !/cache/gallery/media/card-icons/
-/AzurLaneExplorer.exe
+*.exe
