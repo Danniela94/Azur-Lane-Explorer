@@ -317,6 +317,14 @@ class Handler(BaseHTTPRequestHandler):
             traceback.print_exc()
             self.reply(400,dict(error=str(exc)[:350]))
 
+def open_explorer(url):
+    edge = Path(os.environ.get("ProgramFiles(x86)", "")) / "Microsoft/Edge/Application/msedge.exe"
+    if edge.is_file():
+        subprocess.Popen([str(edge), "--app=" + url])
+    else:
+        webbrowser.open(url)
+
+
 if __name__=='__main__':
     if '--launch' in sys.argv:
         # Bind before opening the browser so two simultaneous launches cannot
@@ -328,19 +336,19 @@ if __name__=='__main__':
                 try:
                     with urllib.request.urlopen(f'http://127.0.0.1:{port}/instance',timeout=1) as response:
                         if json.loads(response.read(256))==INSTANCE:
-                            webbrowser.open(f'http://127.0.0.1:{port}/')
+                            open_explorer(f'http://127.0.0.1:{port}/')
                             sys.exit(0)
                 except (OSError,ValueError):
                     pass
                 continue
             HOST=f'127.0.0.1:{port}'
-            webbrowser.open('http://'+HOST+'/')
+            open_explorer('http://'+HOST+'/')
             break
         else:
             sys.exit('No hay un puerto local disponible.')
     else:
         server=LocalServer(('127.0.0.1',PORT),Handler)
         if '--open' in sys.argv:
-            webbrowser.open('http://'+HOST)
+            open_explorer('http://'+HOST)
     print('http://'+HOST,flush=True)
     server.serve_forever()

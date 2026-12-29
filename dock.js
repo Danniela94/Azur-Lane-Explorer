@@ -723,8 +723,8 @@ function detail(code,initial,section='Mueble'){
      const sel=add(controls,'select');sel.ariaLabel='Imagen del recurso'
      info.images.forEach((name,i)=>sel.add(new Option(name,i)))
      sel.hidden=info.images.length<2
-     const link=add(controls,'a','Exportar PNG')
-     sel.onchange=()=>{im.src=obbUrl(file.id,sel.value)+'.png';link.href=im.src;link.download=[titleFor(code),file.designName,label,sel.value].join(' - ')+'.png'}
+     pngButton(controls,()=>im,()=>[titleFor(code),file.designName,label,sel.value].join(' - '))
+     sel.onchange=()=>{im.src=obbUrl(file.id,sel.value)+'.png'}
      sel.onchange()
     }catch(e){content.textContent=e.message}
    }
