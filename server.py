@@ -1,4 +1,4 @@
-import hashlib, os, urllib.request
+import hashlib, os, socket, urllib.request
 import csv, json, re, subprocess, threading, traceback, webbrowser, sys
 from collections import Counter
 from pathlib import Path
@@ -182,6 +182,16 @@ def available_media(name):
                 entry.pop('card')
     return data
 
+class LocalServer(ThreadingHTTPServer):
+    # SO_REUSEADDR on Windows lets two listeners bind the same address.
+    allow_reuse_address = False
+
+    def server_bind(self):
+        if os.name == 'nt':
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
         if sys.stderr is not None:
@@ -313,7 +323,7 @@ if __name__=='__main__':
         # claim the same port. Reuse only a server belonging to this checkout.
         for port in range(PORT, PORT+32):
             try:
-                server=ThreadingHTTPServer(('127.0.0.1',port),Handler)
+                server=LocalServer(('127.0.0.1',port),Handler)
             except OSError:
                 try:
                     with urllib.request.urlopen(f'http://127.0.0.1:{port}/instance',timeout=1) as response:
@@ -329,7 +339,7 @@ if __name__=='__main__':
         else:
             sys.exit('No hay un puerto local disponible.')
     else:
-        server=ThreadingHTTPServer(('127.0.0.1',PORT),Handler)
+        server=LocalServer(('127.0.0.1',PORT),Handler)
         if '--open' in sys.argv:
             webbrowser.open('http://'+HOST)
     print('http://'+HOST,flush=True)
