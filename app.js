@@ -146,6 +146,7 @@ async function refresh(event){
    return {path,title:displayName(path),size,cached,area:path.startsWith('island/')?2:1,kind:part==='character'?1:part==='scenesres'?2:['item','furniture','unit_item'].includes(part)?3:4,rank:rank>=0?rank:/\/model\/fbx_|_db\/res\/[^/]+$/.test(path)?6:7}
   })
   render()
+  $('#device').dataset.catalogReady='true'
   window.dispatchEvent(new Event('catalog-ready'))
   if(!items.length)msg.textContent='Conecta el teléfono por ADB y pulsa Actualizar.'
   else if(!current&&document.body.dataset.view==='studio')openItem(items.find(i=>i.rank===0)||items.find(i=>i.cached)||items[0])

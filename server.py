@@ -1,3 +1,4 @@
+import hashlib, os, urllib.request
 import csv, json, re, subprocess, threading, traceback, webbrowser, sys
 from collections import Counter
 from pathlib import Path
@@ -12,10 +13,19 @@ from UnityPy.helpers.MeshHelper import MeshHandler
 
 ROOT = Path(__file__).resolve().parent
 CACHE = ROOT / 'cache'
-LIBRARY = Path(r'D:\compartida\azurlaneobb')
+def library_directory():
+    if expansion.STATE.is_file():
+        selected = Path(json.loads(expansion.STATE.read_bytes()))
+        if selected.is_file():
+            return selected.parent
+    return ROOT / 'biblioteca'
+
+LIBRARY = library_directory()
+INSTANCE = hashlib.sha256(os.path.normcase(str(ROOT)).encode()).hexdigest()
 CACHE.mkdir(exist_ok=True)
 BASE = '/sdcard/Android/data/com.YoStarEN.AzurLane/files/'
-HOST = '127.0.0.1:18746'
+PORT = 18746
+HOST = f'127.0.0.1:{PORT}'
 # Los paquetes indican 0.0.0. La versión de lectura es provisional.
 UnityPy.config.FALLBACK_UNITY_VERSION = '2022.3.0f1'
 lock = threading.Lock()
@@ -153,6 +163,25 @@ def inspect(p):
         expressions=facial.expressions(source)
     return dict(counts=counts, meshes=meshes, textures=textures, materials=materials, deps=deps, errors=errors,rig=rig,clips=clips,expressions=expressions)
 
+def available_media(name):
+    directory=CACHE/'gallery'/'media'
+    data=json.loads((directory/name).read_bytes())
+    folders={p.name for p in directory.iterdir() if p.is_dir()}
+    if name=='catalog.json':
+        for entries in data.values():
+            for key, resources in list(entries.items()):
+                available={k:v for k,v in resources.items() if v in folders}
+                if available:
+                    entries[key]=available
+                else:
+                    del entries[key]
+    else:
+        for entry in data.values():
+            entry['images']={k:v for k,v in entry.get('images',{}).items() if k in folders}
+            if entry.get('card') and not (directory/entry['card']).is_file():
+                entry.pop('card')
+    return data
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
         if sys.stderr is not None:
@@ -174,6 +203,10 @@ class Handler(BaseHTTPRequestHandler):
         from urllib.parse import urlsplit,unquote
         import mimetypes
         route=unquote(urlsplit(self.path).path)
+        if route in ('/media/catalog.json','/media/island.json'):
+            return self.reply(200,available_media(route.split('/')[-1]))
+        if route=='/instance':
+            return self.reply(200,INSTANCE)
         match=re.fullmatch(r'/obb/([a-f0-9]{20})/(\d+)/(info|thumb|\d+)(\.png)?',route)
         if match:
             archive=expansion.active
@@ -212,7 +245,7 @@ class Handler(BaseHTTPRequestHandler):
         self.reply(200,(ROOT/name).read_bytes(),mime)
 
     def do_POST(self):
-        global rows, local_rows
+        global rows, local_rows, LIBRARY
         if self.headers.get('Host')!=HOST or self.headers.get('X-Explorer')!='local':
             return self.send_error(403)
         try:
@@ -225,10 +258,14 @@ class Handler(BaseHTTPRequestHandler):
                     try:path=filedialog.askopenfilename(parent=window,title='Validar expansión de Azur Lane',filetypes=[('Expansión Android','*.obb')])
                     finally:window.destroy()
                     result=expansion.select(path) if path else expansion.current()
+                    if path:
+                        LIBRARY=library_directory()
+                        local_rows=catalog(directory=LIBRARY)
+                        rows=local_rows or catalog()
                 elif self.path in ('/catalog','/refresh'):
                     local_rows=catalog(directory=LIBRARY)
                     device=''
-                    if self.path=='/refresh' or not local_rows:
+                    if self.path=='/refresh':
                         try:
                             device=adb('shell','getprop','ro.product.model')
                             rows=catalog(True)
@@ -271,9 +308,29 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(400,dict(error=str(exc)[:350]))
 
 if __name__=='__main__':
-    server=ThreadingHTTPServer(('127.0.0.1',18746),Handler)
+    if '--launch' in sys.argv:
+        # Bind before opening the browser so two simultaneous launches cannot
+        # claim the same port. Reuse only a server belonging to this checkout.
+        for port in range(PORT, PORT+32):
+            try:
+                server=ThreadingHTTPServer(('127.0.0.1',port),Handler)
+            except OSError:
+                try:
+                    with urllib.request.urlopen(f'http://127.0.0.1:{port}/instance',timeout=1) as response:
+                        if json.loads(response.read(256))==INSTANCE:
+                            webbrowser.open(f'http://127.0.0.1:{port}/')
+                            sys.exit(0)
+                except (OSError,ValueError):
+                    pass
+                continue
+            HOST=f'127.0.0.1:{port}'
+            webbrowser.open('http://'+HOST+'/')
+            break
+        else:
+            sys.exit('No hay un puerto local disponible.')
+    else:
+        server=ThreadingHTTPServer(('127.0.0.1',PORT),Handler)
+        if '--open' in sys.argv:
+            webbrowser.open('http://'+HOST)
     print('http://'+HOST,flush=True)
-    if '--open' in sys.argv:
-        webbrowser.open('http://'+HOST)
     server.serve_forever()
-

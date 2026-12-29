@@ -15,7 +15,7 @@ py -3.12 -m venv .venv
 
 ## Abrir el programa
 
-Haz doble clic en **iniciar.cmd** o ejecuta `.\iniciar.cmd` desde PowerShell. El lanzador inicia el servidor local o reutiliza el que ya está abierto. Abre una ventana de Edge si lo encuentra en su ruta habitual, o el navegador predeterminado. También puedes acceder al [visor local](http://127.0.0.1:18746/) mientras el servidor está funcionando.
+Haz doble clic en **iniciar.cmd** o ejecuta `.\iniciar.cmd` desde PowerShell. El lanzador abre el navegador predeterminado y muestra la dirección local en la consola. Déjala abierta mientras usas la aplicación. Si otra copia del proyecto ocupa el puerto 18746, el lanzador elige otro puerto. Abrir el mismo lanzador de nuevo reutiliza su servidor.
 
 Dentro de la colección, pulsa **Seleccionar OBB** y elige tu archivo del juego. Para consultar un OBB local basta con tener el archivo en el PC. ADB solo es necesario para las funciones que consultan el teléfono.
 
@@ -23,7 +23,7 @@ El antiguo lanzador binario v0.1.0 sigue retirado. Para instalar o actualizar, u
 
 ## Biblioteca local y teléfono
 
-Al abrir la web, el explorador usa los índices hashes-dorm.csv y hashes-map.csv de D:\compartida\azurlaneobb y los paquetes de su subcarpeta AssetBundles. No necesitas el teléfono para consultar esta copia. El filtro «En el PC» incluye también los paquetes de la caché anterior.
+La lectura del OBB se realiza directamente sobre el archivo seleccionado. La aplicación recuerda su ubicación en esta instalación. La biblioteca 3D extraída es opcional: si dispones de los índices `hashes-dorm.csv` y `hashes-map.csv` y la carpeta `AssetBundles`, déjalos junto al OBB. También puedes colocar la biblioteca en `biblioteca` dentro del proyecto antes de seleccionar un OBB.
 
 Con un único teléfono autorizado, «Actualizar» consulta por ADB los índices de com.YoStarEN.AzurLane. Si abres un paquete nuevo o cambiado, se guarda en cache sin reemplazar la copia original. Al recargar la página vuelves a los índices de la copia local. El teléfono no se modifica.
 

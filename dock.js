@@ -782,7 +782,7 @@ async function initDock(){await Promise.all([scenesReady,referenceReady,wikiRead
  indexNamesakes();applyObb(await api('obb-current'));if(!dockReady){meter.value=14;loading('Organizando las cartas de personajes…');await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));roster();dockReady=true;meter.value=15;if(failedCatalogs.length)loading('Catálogos no disponibles: '+failedCatalogs.join(', '));else startup.remove()}else if(document.body.dataset.view==='dock'){if(sheet)detail(sheet,category);else roster()}}
 function startDock(){initDock().catch(e=>loading('No se pudo abrir la colección: '+e.message))}
 window.addEventListener('catalog-ready',startDock)
-if(items.length)startDock()
+if(document.querySelector('#device').dataset.catalogReady)startDock()
 const themeButton=$('#theme')
 function applyTheme(theme){
  document.documentElement.dataset.theme=theme
